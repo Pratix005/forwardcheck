@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>forwardcheck</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --paper: #f6f1e7; --card: #fffdf8; --ink: #1d1a16; --muted: #6b645a; --line: #e2d9c8;
+    --signal: #e8470c; --scam: #b42318; --scam-bg: #fde8e6; --warn: #8a5a00; --warn-bg: #fdf1d6;
+    --ok: #1f6b3a; --ok-bg: #e3f3e8; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #181512; --card: #221e1a; --ink: #efe8dc; --muted: #a79e91; --line: #3a332c;
+      --signal: #ff6a2c; --scam: #ff8a7a; --scam-bg: #3a1714; --warn: #f2c25b; --warn-bg: #352a12; --ok: #7fd49a; --ok-bg: #15301f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  h1 { font-size: 28px; margin: 0; letter-spacing: -0.02em; }
+  h1 span { color: var(--signal); }
+  .tag { font: 12px var(--mono); color: var(--muted); }
+  .lead { color: var(--muted); margin: 4px 0 24px; }
+  .drop { border: 2px dashed var(--line); border-radius: 14px; background: var(--card); padding: 18px; transition: border-color .15s; }
+  .drop.over { border-color: var(--signal); }
+  textarea { width: 100%; min-height: 120px; resize: vertical; border: 0; outline: 0; background: transparent;
+    color: var(--ink); font: inherit; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+  button, .file { font: inherit; font-weight: 600; border-radius: 10px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); }
+  button.primary { background: var(--signal); border-color: var(--signal); color: #fff; }
+  .hint { font-size: 13px; color: var(--muted); margin-left: auto; }
+  input[type=file] { display: none; }
+  #out { margin-top: 24px; }
+  .verdict { border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+  .verdict h2 { margin: 0 0 4px; font-size: 22px; }
+  .verdict p { margin: 0; }
+  .v-scam { background: var(--scam-bg); color: var(--scam); }
+  .v-suspicious { background: var(--warn-bg); color: var(--warn); }
+  .v-no_red_flags { background: var(--ok-bg); color: var(--ok); }
+  .subject { font: 13px var(--mono); color: var(--muted); word-break: break-all; margin-bottom: 10px; }
+  .f { background: var(--card); border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+  .f b { display: block; }
+  .f small { display: block; color: var(--muted); }
+  .f code { font: 12px var(--mono); color: var(--muted); word-break: break-all; }
+  .s-critical { border-left-color: var(--scam); } .s-high { border-left-color: var(--scam); }
+  .s-medium { border-left-color: #d99a00; } .s-low { border-left-color: var(--line); } .s-info { border-left-color: var(--line); opacity: .8; }
+  .sev { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  dl { font-size: 14px; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 16px 0 0; }
+  dt { color: var(--muted); } dd { margin: 0; word-break: break-all; }
+  footer { margin-top: 40px; font-size: 13px; color: var(--muted); }
+  .err { color: var(--scam); }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>forward<span>check</span></h1><span class="tag">runs on this computer · nothing is uploaded</span></header>
+  <p class="lead">Got a strange file, photo, QR code, link or message on WhatsApp? Check it here before you open, install, pay or reply.</p>
+
+  <div class="drop" id="drop">
+    <textarea id="text" placeholder="Paste the message or link here.  You can also drop a file or photo here, or paste a screenshot (Ctrl+V)."></textarea>
+    <div class="row">
+      <button class="primary" id="go">Check message</button>
+      <label class="file">Choose file or photo<input type="file" id="file"></label>
+      <span class="hint">APK, photo, QR, PDF, zip...</span>
+    </div>
+  </div>
+
+  <div id="out" aria-live="polite"></div>
+
+  <footer>If you already paid or shared an OTP: call <b>1930</b> or report at cybercrime.gov.in. This tool can miss new tricks, and a clean result does not prove something is safe.</footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const TITLES = { scam: "Likely scam", suspicious: "Suspicious", no_red_flags: "No red flags found" };
+const LABELS = { links: "Links", upi_ids: "UPI IDs", upi_links: "UPI payments", phones: "Phone numbers", qr: "QR code says",
+  file_type: "Real file type", apk_package: "App package", apk_permissions: "App permissions", redirects: "Redirects",
+  domain_age_days: "Domain age (days)", skipped: "Skipped" };
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function show(r) {
+  const out = $("out"); out.replaceChildren();
+  if (r.error) { out.append(el("p", "err", r.error)); return; }
+  const v = el("div", "verdict v-" + r.verdict);
+  v.append(el("h2", null, TITLES[r.verdict] + "  ·  risk " + r.score + "/100"), el("p", null, r.advice));
+  out.append(v, el("div", "subject", r.subject));
+  for (const f of r.findings) {
+    const d = el("div", "f s-" + f.severity);
+    d.append(el("span", "sev", f.severity), el("b", null, f.title));
+    if (f.detail) d.append(el("small", null, f.detail));
+    if (f.evidence) d.append(el("code", null, f.evidence));
+    out.append(d);
+  }
+  const keys = Object.keys(r.extracted || {});
+  if (keys.length) {
+    const dl = el("dl");
+    for (const k of keys) dl.append(el("dt", null, LABELS[k] || k), el("dd", null, r.extracted[k].join(", ")));
+    out.append(dl);
+  }
+}
+
+async function post(path, body, type) {
+  $("out").replaceChildren(el("p", null, "Checking..."));
+  try {
+    const res = await fetch(path, { method: "POST", body, headers: { "Content-Type": type, "X-Forwardcheck": "1" } });
+    show(await res.json());
+  } catch (e) { show({ error: "Could not reach forwardcheck. Is it still running?" }); }
+}
+
+const checkFile = (f) => f && post("/api/file?name=" + encodeURIComponent(f.name || "pasted-image.png"), f, "application/octet-stream");
+$("go").onclick = () => { const t = $("text").value.trim(); if (t) post("/api/text", JSON.stringify({ text: t }), "application/json"); };
+$("file").onchange = (e) => checkFile(e.target.files[0]);
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("go").click(); });
+
+const drop = $("drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
+drop.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files.length) checkFile(e.dataTransfer.files[0]); });
+document.addEventListener("paste", (e) => {
+  const item = [...(e.clipboardData?.items || [])].find((i) => i.kind === "file");
+  if (item) { e.preventDefault(); checkFile(item.getAsFile()); }
+});
+</script>
+</body>
+</html>

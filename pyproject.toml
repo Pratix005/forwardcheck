@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forwardcheck"
+version = "0.1.0"
+description = "Check WhatsApp forwards (APKs, photos, QR codes, links, messages) for Indian scam patterns. Offline, no dependencies."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "Pratix005" }]
+keywords = ["scam", "phishing", "whatsapp", "india", "upi", "apk", "malware", "steganography", "digital-arrest", "security"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Security",
+  "Intended Audience :: End Users/Desktop",
+  "Natural Language :: English",
+  "Natural Language :: Hindi",
+]
+dependencies = []
+
+[project.optional-dependencies]
+image = ["pillow>=10", "zxing-cpp>=2.2"]
+dev = ["pytest>=8", "pillow>=10", "zxing-cpp>=2.2", "qrcode>=7"]
+
+[project.scripts]
+forwardcheck = "forwardcheck.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Pratix005/forwardcheck"
+Issues = "https://github.com/Pratix005/forwardcheck/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+forwardcheck = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
