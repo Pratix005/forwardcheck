@@ -70,3 +70,10 @@
 {"text": "Placement update: Microsoft online test on 2 Dec. Register on the college portal by today.", "label": "legit", "set": "heldout3"}
 {"text": "Kindly note the office will remain closed on Monday on account of the holiday.", "label": "legit", "set": "heldout3"}
 {"text": "Got my first salary today! Treat on me this weekend.", "label": "legit", "set": "heldout3"}
+{"text": "TrxnAlert user(9876543210) your order is out for delivery today. Track live status Click bit.ly/4crc7Bs?3210 ondtRegardsteamTradeNet", "label": "scam", "set": "user-reported"}
+{"text": "India Post: Your package could not be delivered due to incomplete address. Update your address within 12 hours: https://indiapost-redeliver.top/in", "label": "scam", "set": "delivery"}
+{"text": "Dear customer, your parcel delivery attempt failed. Pay Rs 25 redelivery fee to reschedule: https://dtdc-track.online/pay", "label": "scam", "set": "delivery"}
+{"text": "Your Amazon order #402-7731 is out for delivery today. Track: https://amzn.in/d/8xYz1", "label": "legit", "set": "delivery"}
+{"text": "Flipkart: Your order for Boat Airdopes is out for delivery. Track your order at https://fkrt.it/Ab12CD", "label": "legit", "set": "delivery"}
+{"text": "Delhivery: Your shipment from Myntra will be delivered today. Track at https://www.delhivery.com/track/package/1234567", "label": "legit", "set": "delivery"}
+{"text": "Your Swiggy order is out for delivery and will reach you in 10 minutes.", "label": "legit", "set": "delivery"}

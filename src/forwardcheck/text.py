@@ -10,7 +10,22 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from .links import check_url, extract_urls, is_official
+from urllib.parse import urlsplit
+
+from .links import RISKY_TLDS, SHORTENERS, check_url, extract_urls, is_official, registered_domain
+
+SHOPS = re.compile(
+    r"(?i)\b(?:amazon|flipkart|myntra|meesho|ajio|nykaa|swiggy|zomato|blinkit|zepto|bigbasket|jiomart|tata ?cliq|"
+    r"delhivery|ekart|blue ?dart|dtdc|xpressbees|ecom express|shadowfax|india ?post|speed ?post|fedex|dhl|shiprocket)\b"
+)
+
+
+def _host(url: str) -> str:
+    raw = url if "://" in url else "http://" + url
+    try:
+        return (urlsplit(raw).hostname or "").lower()
+    except ValueError:
+        return ""
 from .report import Report
 from .upi import check_upi_id, extract_upi_ids
 
@@ -38,6 +53,12 @@ S: dict[str, list[str]] = {
     "parcel": [
         r"parcel", r"courier", r"fedex", r"\bdhl\b", r"blue ?dart", r"package (?:is )?(?:seized|held|stuck)",
         r"shipment", r"पार्सल", r"कूरियर", r"ಪಾರ್ಸೆಲ್",
+    ],
+    "delivery": [
+        r"out for delivery", r"deliver(?:y|ed)? (?:attempt|failed|unsuccessful|pending|on hold|rescheduled)",
+        r"could not be delivered", r"(?:your|ur) (?:order|package|parcel|shipment|consignment)\b",
+        r"track (?:your |live |the )?(?:order|status|package|parcel|shipment)", r"(?:update|confirm) (?:your )?(?:delivery )?address",
+        r"redeliver", r"डिलीवरी", r"ಡೆಲಿವರಿ",
     ],
     "id_misuse": [
         r"(?:your|ur|aapke|aapka) (?:aadhaa?r|pan|sim|mobile number)\b.{0,40}(?:used|linked|misused|involved|registered)",
@@ -189,6 +210,18 @@ def check_text(text: str, report: Report | None = None) -> Report:
                 "Banks never ask you to update KYC through a WhatsApp or SMS link or app.", _ev(h, "blocked", "urgency", "app"))
     elif has("blocked", "you") and not arrest:
         rep.add("text", "medium", "Says your account or card will be blocked", "A pressure tactic used in KYC scams.", _ev(h, "blocked"))
+
+    if has("delivery") and unofficial:
+        shop = SHOPS.search(text)
+        sneaky = [u for u in unofficial if registered_domain(_host(u)) in SHORTENERS or _host(u).rsplit(".", 1)[-1] in RISKY_TLDS]
+        # No real shop/courier named + a link that is not theirs = fake tracking SMS.
+        sev = "critical" if not shop or sneaky else "high"
+        rep.add("text", sev, "Fake delivery / tracking message",
+                ("It does not say which shop or courier the order is from, " if not shop else
+                 f"It mentions {shop.group(0)}, but ") +
+                "and the tracking link is not an official courier or shop website. If you did not order anything, "
+                "it is bait: these links lead to fake 'pay Rs 25 redelivery fee' or 'update address' pages that steal card details.",
+                _ev(h, "delivery") + ", " + ", ".join(unofficial[:2]))
 
     if has("power") and anyof("urgency", "callback", "app"):
         sev = "critical" if len(h["power"]) >= 2 and anyof("callback", "app") else "high"
